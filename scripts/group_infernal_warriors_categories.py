@@ -76,6 +76,9 @@ def run():
     cat_tree = ET.parse(CAT_PATH)
     sys_tree = ET.parse(SYS_PATH)
     cat, system = cat_tree.getroot(), sys_tree.getroot()
+    # Preserve the published XML when regrouping makes no changes. Even a
+    # whitespace-only rewrite would trigger a new catalogue revision.
+    original_cat, original_system = ET.tostring(cat), ET.tostring(system)
     system_categories = system.find(q(SNS, "categoryEntries"))
     force = next((f for f in direct(system, "forceEntries", "forceEntry", SNS)
                   if f.get("id") == FORCE_ID), None)
@@ -320,10 +323,14 @@ def run():
         raise ValueError("Unintended top-level entries or nested detachment count")
     if sum(counts.values()) != len(root_entries):
         raise ValueError("Category assignment did not cover every entry")
-    ET.register_namespace("", CNS)
-    cat_tree.write(CAT_PATH, encoding="utf-8", xml_declaration=True)
-    ET.register_namespace("", SNS)
-    sys_tree.write(SYS_PATH, encoding="utf-8", xml_declaration=True)
+    cat_changed = ET.tostring(cat) != original_cat
+    system_changed = ET.tostring(system) != original_system
+    if cat_changed:
+        ET.register_namespace("", CNS)
+        cat_tree.write(CAT_PATH, encoding="utf-8", xml_declaration=True)
+    if system_changed:
+        ET.register_namespace("", SNS)
+        sys_tree.write(SYS_PATH, encoding="utf-8", xml_declaration=True)
     print("Infernal Warriors ten categories, four detachments nested within one configuration entry:", dict(counts))
 
 if __name__ == "__main__":

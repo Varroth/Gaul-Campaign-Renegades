@@ -48,6 +48,7 @@ def run():
     gs_path=PATH.parent/"Gaul_Campaign_Renegades.gst"
     gs_tree=ET.parse(gs_path)
     gs=gs_tree.getroot()
+    original_system = ET.tostring(gs)
     GNS="{http://www.battlescribe.net/schema/gameSystemSchema}"
     gs_cats=gs.find(GNS+"categoryEntries")
     gs_forces=gs.find(GNS+"forceEntries")
@@ -105,7 +106,9 @@ def run():
         raise ValueError(f"Unexpected grouping counts: {counts}")
     if counts["Silver Tempests"]!=5:raise ValueError("Silver Tempests must contain five units")
     tree.write(PATH,encoding="utf-8",xml_declaration=True)
-    ET.register_namespace("",GNS[1:-1])
-    gs_tree.write(gs_path,encoding="utf-8",xml_declaration=True)
+    # Reformatting an unchanged system would bump every faction's revision.
+    if ET.tostring(gs) != original_system:
+        ET.register_namespace("",GNS[1:-1])
+        gs_tree.write(gs_path,encoding="utf-8",xml_declaration=True)
     print("Nine primary roster categories:",dict(counts))
 if __name__=="__main__":run()

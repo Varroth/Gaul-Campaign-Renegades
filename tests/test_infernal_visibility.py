@@ -5,6 +5,25 @@ from scripts.check_repository import ROOT, children
 
 
 class InfernalVisibilityTests(unittest.TestCase):
+    def test_mechanised_vanguard_carriers(self):
+        root = ET.parse(ROOT / 'Infernal_Warriors.cat').getroot()
+        units = children(root, 'selectionEntries')
+
+        def carriers(target):
+            return {u.get('name') for u in units
+                    if any(link.get('targetId') == target
+                           for link in u.findall('.//{*}entryLink'))}
+
+        self.assertEqual(carriers('47db8214-8de1-4efd'), {
+            'Land Raider', 'Mastodon Heavy Transport', 'Razorback Fire-support Carrier',
+            'Rhino Carrier', 'Spartan Assault Tank', 'Stormraven Assault Gunship',
+        })
+        # The two immobile pods can still take their separate requisition discount.
+        self.assertEqual(carriers('690e6cd7-0fd3-469d'), {
+            'Dreadclaw Drop Pod', 'Kharybdis Assault Claw', 'Land Raider',
+            'Rhino Carrier', 'Spartan Assault Tank',
+        })
+
     def test_muster_retains_all_units_and_sections(self):
         root = ET.parse(ROOT/'Infernal_Warriors.cat').getroot()
         system = ET.parse(ROOT/'Gaul_Campaign_Renegades.gst').getroot()
